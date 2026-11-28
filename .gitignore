@@ -1,0 +1,19 @@
+# Build outputs and release archives
+build/
+*.o
+*.dylib
+*.zip
+*.dmg
+*.xcarchive
+
+# macOS metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Editor / IDE files
+.vscode/
+.idea/
+*.swp
+*~
