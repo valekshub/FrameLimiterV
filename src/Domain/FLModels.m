@@ -121,6 +121,16 @@ NSString *fl_fps_label(NSInteger fps) {
 @end
 
 @implementation FLLiveStatus
+
+- (int)effectiveDisplayFps {
+    int rounded = (int)llround(self.measuredFps);
+    if (self.background && self.targetFps > 0 &&
+        (self.measuredFps <= 0.5 || rounded > self.targetFps + 2)) {
+        return self.targetFps;
+    }
+    return rounded;
+}
+
 @end
 
 @implementation FLHotkeyBinding

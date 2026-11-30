@@ -1089,7 +1089,7 @@ static NSMutableDictionary<NSString *, NSNumber *> *fl_playStabilizeUntilByPath(
         self.playBtn.enabled = NO;
         self.playBtn.alphaValue = 0.4;
     } else if (isLive) {
-        int fps = (int)llround(self.engine.liveStatus.measuredFps);
+        int fps = [self.engine.liveStatus effectiveDisplayFps];
         self.livePill.stringValue = [NSString stringWithFormat:FLLoc(@"detail.running_fmt"), fps];
         self.livePill.textColor = [FLTheme accentGreenColor];
         self.livePill.pillBg = [FLTheme pillGreenBgColor];

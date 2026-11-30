@@ -116,12 +116,26 @@ static void pace(int fps) {
 }
 
 // ---- Status heartbeat ----
+static pthread_mutex_t g_status_mutex = PTHREAD_MUTEX_INITIALIZER;
+static _Atomic long    g_last_status_write_ts = 0;
+static double          g_last_measured_fps = 0.0;
+
+// Pass measured_fps < 0.0 to preserve the last recorded measured_fps.
 static void write_status_file(double measured_fps) {
     if (g_status_path[0] == '\0') return;
+    pthread_mutex_lock(&g_status_mutex);
+    if (measured_fps < 0.0) {
+        measured_fps = g_last_measured_fps;
+    } else {
+        g_last_measured_fps = measured_fps;
+    }
     char tmp[1100];
     snprintf(tmp, sizeof tmp, "%s.tmp.%d", g_status_path, (int)getpid());
     FILE *f = fopen(tmp, "w");
-    if (!f) return;
+    if (!f) {
+        pthread_mutex_unlock(&g_status_mutex);
+        return;
+    }
 
     int fg      = atomic_load_explicit(&g_target_fps, memory_order_relaxed);
     int bg_cap  = atomic_load_explicit(&g_bg_fps, memory_order_relaxed);
@@ -130,14 +144,18 @@ static void write_status_file(double measured_fps) {
     int backend = atomic_load_explicit(&g_backend, memory_order_relaxed);
     int eff     = (bg_cap > 0 && bg) ? bg_cap : fg;
     const char *bname = (backend == 1) ? "metal" : (backend == 2) ? "opengl" : "unknown";
+    long now_ts = (long)time(NULL);
 
     fprintf(f,
             "pid=%d\ntarget=%d\nfg_target=%d\nmeasured_fps=%.1f\n"
             "background=%d\nbg_fps=%d\nrefresh=%d\nvsync_mode=%d\nbackend=%s\napp=%s\nts=%ld\n",
             (int)getpid(), eff, fg, measured_fps,
-            bg, bg_cap, refresh, g_vsync, bname, g_game_app, (long)time(NULL));
+            bg, bg_cap, refresh, g_vsync, bname, g_game_app, now_ts);
     fclose(f);
-    rename(tmp, g_status_path);
+    if (rename(tmp, g_status_path) == 0) {
+        atomic_store_explicit(&g_last_status_write_ts, now_ts, memory_order_relaxed);
+    }
+    pthread_mutex_unlock(&g_status_mutex);
 }
 
 // ---- Census & primary-surface selection (shared by Metal and OpenGL) ----
@@ -311,6 +329,15 @@ static int record_surface_call(void *surface_ptr, double width, double height,
     return is_primary;
 }
 
+static void reset_census_window(void) {
+    pthread_mutex_lock(&g_census_mutex);
+    for (int i = 0; i < g_census_count; i++) {
+        g_census[i].call_count = 0;
+    }
+    g_last_census_time = mach_absolute_time();
+    pthread_mutex_unlock(&g_census_mutex);
+}
+
 static inline int effective_target_fps(void) {
     int fg = atomic_load_explicit(&g_target_fps, memory_order_relaxed);
     int bg_cap = atomic_load_explicit(&g_bg_fps, memory_order_relaxed);
@@ -447,6 +474,16 @@ static void *watcher_main(void *arg) {
             }
         }
 
+        if (atomic_load_explicit(&g_backend, memory_order_relaxed) != 0) {
+            long now_ts = (long)time(NULL);
+            long last_ts = atomic_load_explicit(&g_last_status_write_ts, memory_order_relaxed);
+            if (last_ts > 0 && (now_ts - last_ts) >= 3) {
+                int bg = atomic_load_explicit(&g_background, memory_order_relaxed);
+                int eff = effective_target_fps();
+                write_status_file((bg && eff > 0) ? (double)eff : 0.0);
+            }
+        }
+
         usleep(250000); // 250 ms
     }
     return NULL;
@@ -488,6 +525,12 @@ static void apply_background_state(void) {
     log_line("background=%d (app_active=%d win_visible=%d bg_fps=%d)",
              bg, g_obs_app_active, g_obs_win_visible,
              atomic_load_explicit(&g_bg_fps, memory_order_relaxed));
+
+    if (atomic_load_explicit(&g_backend, memory_order_relaxed) != 0) {
+        reset_census_window();
+        int eff = effective_target_fps();
+        write_status_file((eff > 0) ? (double)eff : -1.0);
+    }
 }
 
 static void install_occlusion_observers(void) {

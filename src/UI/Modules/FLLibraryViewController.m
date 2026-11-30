@@ -351,9 +351,11 @@
     NSString *stdPath = [g.appPath stringByStandardizingPath] ?: @"";
     BOOL isActive = (!g.missingOnDisk && live.active && live.appPath.length > 0 &&
                      [live.appPath isEqualToString:stdPath]);
-    int activeFps = isActive ? (int)llround(live.measuredFps) : -1;
+    int activeFps = isActive ? [live effectiveDisplayFps] : -1;
+    int activeTarget = isActive ? live.targetFps : -1;
+    int activeBg = (isActive && live.background) ? 1 : 0;
     NSString *backend = isActive ? (live.backend ?: @"") : @"";
-    return [NSString stringWithFormat:@"%@|%@|%@|%ld|%@|%d|%d|%d|%d|%d|%d|%@",
+    return [NSString stringWithFormat:@"%@|%@|%@|%ld|%@|%d|%d|%d|%d|%d|%d|%d|%d|%@",
             stdPath,
             g.name ?: @"",
             g.api ?: @"",
@@ -365,6 +367,8 @@
             self.removeMode ? 1 : 0,
             isActive ? 1 : 0,
             activeFps,
+            activeTarget,
+            activeBg,
             backend];
 }
 

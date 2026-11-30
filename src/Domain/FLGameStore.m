@@ -1,8 +1,61 @@
 #import "FLGameStore.h"
 #import "FLSystemPrimitives.h"
+#include <libproc.h>
 #include <signal.h>
 #include <sys/stat.h>
 #include <time.h>
+
+static NSString *fl_canonical_app_bundle_path(NSString *rawPath) {
+    if (!rawPath.length) return @"";
+    NSString *std = [rawPath stringByStandardizingPath];
+    NSRange appRange = [std rangeOfString:@".app/" options:NSCaseInsensitiveSearch];
+    if (appRange.location != NSNotFound) {
+        std = [std substringToIndex:appRange.location + 4];
+    } else if ([[std pathExtension] caseInsensitiveCompare:@"app"] != NSOrderedSame) {
+        NSString *cur = std;
+        while (cur.length > 1) {
+            if ([[cur pathExtension] caseInsensitiveCompare:@"app"] == NSOrderedSame) {
+                std = cur;
+                break;
+            }
+            NSString *parent = [cur stringByDeletingLastPathComponent];
+            if ([parent isEqualToString:cur]) break;
+            cur = parent;
+        }
+    }
+    return [std stringByStandardizingPath];
+}
+
+static BOOL fl_is_pid_matching_app(int pid, NSString *appPath) {
+    if (pid <= 0 || kill(pid, 0) != 0) return NO;
+    NSString *expectedBundle = fl_canonical_app_bundle_path(appPath);
+    if (!expectedBundle.length) return NO;
+
+    NSRunningApplication *app = [NSRunningApplication runningApplicationWithProcessIdentifier:pid];
+    if (app) {
+        NSString *cand = app.bundleURL.path ?: app.executableURL.path;
+        if (cand.length) {
+            return [fl_canonical_app_bundle_path(cand) isEqualToString:expectedBundle];
+        }
+    }
+
+    char pbuf[PROC_PIDPATHINFO_MAXSIZE];
+    int len = proc_pidpath(pid, pbuf, sizeof(pbuf));
+    if (len > 0) {
+        NSString *procPath = [[NSString alloc] initWithBytes:pbuf length:(NSUInteger)len encoding:NSUTF8StringEncoding];
+        NSString *procBundle = fl_canonical_app_bundle_path(procPath);
+        if (procBundle.length) {
+            return [procBundle isEqualToString:expectedBundle];
+        }
+    }
+    return NO;
+}
+
+static BOOL fl_is_live_status_valid(FLLiveStatus *st, long ts, long now) {
+    if (!st || st.pid <= 0 || kill(st.pid, 0) != 0) return NO;
+    if ((now - ts) <= 4) return YES;
+    return fl_is_pid_matching_app(st.pid, st.appPath);
+}
 
 @interface FLGameStore ()
 @property (nonatomic, strong, readwrite) FLBundleInspector *inspector;
@@ -251,6 +304,11 @@
     });
 }
 
+- (void)invalidateLiveStatusCache {
+    self.hasStatusStat = NO;
+    self.cachedLiveStatus = nil;
+}
+
 - (FLLiveStatus *)readLiveStatus {
     NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@".framelimiter.status"];
     const char *cpath = path.fileSystemRepresentation;
@@ -267,15 +325,7 @@
         stbuf.st_mtimespec.tv_sec == self.lastStatusMtimeSec &&
         stbuf.st_mtimespec.tv_nsec == self.lastStatusMtimeNsec &&
         stbuf.st_size == self.lastStatusSize) {
-        if (!self.cachedLiveStatus.active) {
-            return self.cachedLiveStatus;
-        }
-        if (self.cachedLiveStatus.pid > 0 &&
-            (now - self.lastStatusParsedTs) <= 4 &&
-            kill(self.cachedLiveStatus.pid, 0) == 0) {
-            return self.cachedLiveStatus;
-        }
-        self.cachedLiveStatus.active = NO;
+        self.cachedLiveStatus.active = fl_is_live_status_valid(self.cachedLiveStatus, self.lastStatusParsedTs, now);
         return self.cachedLiveStatus;
     }
 
@@ -309,9 +359,7 @@
         else if ([k isEqualToString:@"ts"]) ts = (long)[v longLongValue];
     }
 
-    if (st.pid > 0 && (now - ts) <= 4 && kill(st.pid, 0) == 0) {
-        st.active = YES;
-    }
+    st.active = fl_is_live_status_valid(st, ts, now);
 
     self.hasStatusStat = YES;
     self.lastStatusMtimeSec = stbuf.st_mtimespec.tv_sec;

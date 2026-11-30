@@ -181,7 +181,7 @@
     NSInteger currentTarget = -1;
 
     if (live.active) {
-        int measured = (int)llround(live.measuredFps);
+        int measured = [live effectiveDisplayFps];
         self.statusItem.button.title = self.engine.thermalThrottleActive
             ? [NSString stringWithFormat:@"🔥 %d FPS", measured]
             : [NSString stringWithFormat:@"%d FPS", measured];

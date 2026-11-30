@@ -47,6 +47,8 @@ NSString *fl_fps_label(NSInteger fps);
 @property (nonatomic, assign) BOOL background;
 @property (nonatomic, copy, nullable) NSString *backend;
 @property (nonatomic, copy, nullable) NSString *appPath;
+
+- (int)effectiveDisplayFps;
 @end
 
 /// Data-driven global hotkey binding record.

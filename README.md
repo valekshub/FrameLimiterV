@@ -28,7 +28,20 @@
 
 <br/>
 
-<img src="./docs/media/en/01-hero-dark.png" alt="FrameLimiterV Library Overview" width="880" />
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="./docs/media/en/01-hero-dark.png" alt="FrameLimiterV Library in idle state" width="100%" />
+      <br/>
+      <sub><strong>Idle</strong> — Grayscale cards and sidebar status <code>● Idle</code>.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="./docs/media/en/01b-library-active.webp" alt="FrameLimiterV Library with Cyberpunk 2077 active" width="100%" />
+      <br/>
+      <sub><strong>Active game</strong> — Full-color card with live cap (<code>ACTIVE · 5 FPS</code> in background) and active sidebar status.</sub>
+    </td>
+  </tr>
+</table>
 
 </div>
 

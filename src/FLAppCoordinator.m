@@ -33,9 +33,17 @@
 @property (nonatomic, strong) FLEnergyThermalViewController *energyVC;
 @property (nonatomic, strong) FLThemesViewController *themesVC;
 @property (nonatomic, strong) FLSteamImportViewController *steamImportVC;
+@property (nonatomic, strong, nullable) id wakeObserver;
 @end
 
 @implementation FLAppCoordinator
+
+- (void)dealloc {
+    if (self.wakeObserver) {
+        [[[NSWorkspace sharedWorkspace] notificationCenter] removeObserver:self.wakeObserver];
+        self.wakeObserver = nil;
+    }
+}
 
 - (void)applicationDidFinishLaunching:(NSNotification *)notification {
     (void)notification;
@@ -77,6 +85,20 @@
 
     [self.engine start];
     [self refreshAppManagementPermissionAsync];
+
+    __weak typeof(self) weakSelf = self;
+    self.wakeObserver = [[[NSWorkspace sharedWorkspace] notificationCenter]
+        addObserverForName:NSWorkspaceDidWakeNotification
+                    object:nil
+                     queue:[NSOperationQueue mainQueue]
+                usingBlock:^(NSNotification * _Nonnull note) {
+                    (void)note;
+                    __strong typeof(weakSelf) s = weakSelf;
+                    if (!s) return;
+                    [s.store invalidateLiveStatusCache];
+                    [s.engine pollNow];
+                    [s.windowController notifyActiveContentLiveRefresh];
+                }];
 
     if (!ephemeral) {
         if (needsLanguagePicker) {

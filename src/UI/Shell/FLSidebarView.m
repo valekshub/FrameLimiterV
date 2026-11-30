@@ -429,7 +429,7 @@
 - (void)updateLiveStatus:(FLLiveStatus *)status activeGame:(nullable FLGameEntry *)game {
     self.liveIsActive = status.active;
     if (status.active) {
-        int fps = (int)llround(status.measuredFps);
+        int fps = [status effectiveDisplayFps];
         NSString *name = game ? game.name : FLLoc(@"sb.active_game_fallback");
         self.livePillLabel.stringValue = [NSString stringWithFormat:@"%@ · %d FPS", name, fps];
         self.liveClickable = (game != nil);

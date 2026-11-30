@@ -31,6 +31,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)writeLiveBgFps:(NSInteger)bgFps;
 - (void)writeLiveHud:(BOOL)hud;
 
+- (void)invalidateLiveStatusCache;
 - (FLLiveStatus *)readLiveStatus;
 - (nullable FLGameEntry *)gameMatchingAppPath:(nullable NSString *)appPath;
 - (NSSet<NSString *> *)standardizedGamePaths;

@@ -11,6 +11,14 @@ Todos los cambios relevantes de **FrameLimiterV** (`valekshub`) se documentan en
 - **Ayuda contextual y guías de rescate:** traducción humana de `not a Mach-O binary` / `OS error 259` en alertas y en el popover de **Diagnóstico**, nueva mini-guía [`06-errores-frecuentes.md`](./tutorial/01-inicio-rapido/06-errores-frecuentes.md) y sección dedicada en [`06-solucion-de-problemas.md`](./tutorial/02-guias-detalladas/06-solucion-de-problemas.md).
 
 ### Corregido
+- **Telemetría en vivo al cambiar de Space con gesto de tres dedos (`frame_limiter.m`, `FLModels`, UI):**
+  - Al transicionar `background` en `apply_background_state()`, se reinicia la ventana de censo (`reset_census_window()`, liberando `g_census_mutex` antes de tomar `g_status_mutex`) y se emite `~/.framelimiter.status` al instante con el tope efectivo (o conservando el último `measured_fps` cuando el límite es `0` / Off para evitar parpadeos a `0 FPS`).
+  - En `watcher_main()`, el heartbeat de respaldo reporta `effective_target_fps()` cuando el juego está en segundo plano con límite activo (`10`, `5` o `1` FPS), evitando caídas a `0 FPS` si macOS pausa `nextDrawable` en otro Space.
+  - Añadido `-[FLLiveStatus effectiveDisplayFps]` (usado en `FLGameCardItem`, `FLSidebarView`, `FLStatusBarController` y `FLGameDetailViewController`) e incluidos `background` y `targetFps` en el fingerprint diferencial de `FLLibraryViewController`.
+- **Detección de juego activo tras reposo/activación (`frame_limiter.m`, `FLGameStore`, `FLAppCoordinator`):**
+  - Añadido heartbeat de respaldo protegido por mutex en `watcher_main` (umbral `>= 3 s` tras el último censo para no interferir con `1 FPS` en segundo plano) para mantener fresco `~/.framelimiter.status` cuando el juego está ocluido o pausado tras despertar.
+  - Validación resiliente por proceso vivo (`kill(pid, 0) == 0` + coincidencia de bundle `.app` vía `NSRunningApplication` / `proc_pidpath`) cuando `ts` supera los `4 s`, corrigiendo el *fast-path* de `stat()` para evitar quedarse en estado inactivo.
+  - Observador de `NSWorkspaceDidWakeNotification` en `FLAppCoordinator` para invalidar la caché de estado y forzar `[engine pollNow]` al despertar la Mac.
 - **Switch `Limitador activo` en la ficha del juego (`FLGameDetailViewController`):** capturado el estado deseado (`shouldEnable`) antes de invocar `[self refreshUI]` en `enableSwitchChanged:`, evitando que el refresco visual revirtiera `sender.state` al valor previo y disparara la acción opuesta (desinstalar al activar o instalar al desactivar).
 
 ## [3.8] — 2026-11-28 · Lanzamiento comunitario inicial de FrameLimiterV (macOS 13.0+ Universal)

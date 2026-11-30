@@ -28,7 +28,20 @@
 
 <br/>
 
-<img src="./docs/media/es/01-hero-dark.png" alt="Vista general de la Biblioteca en FrameLimiterV" width="880" />
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="./docs/media/es/01-hero-dark.png" alt="Biblioteca de FrameLimiterV en reposo" width="100%" />
+      <br/>
+      <sub><strong>En reposo</strong> — Tarjetas en escala de grises e indicador lateral <code>● En reposo</code>.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="./docs/media/es/01b-library-active.webp" alt="Biblioteca de FrameLimiterV con Cyberpunk 2077 activo" width="100%" />
+      <br/>
+      <sub><strong>Juego activo</strong> — Tarjeta a color con tope en vivo (<code>ACTIVO · 5 FPS</code> en segundo plano) y estado lateral activo.</sub>
+    </td>
+  </tr>
+</table>
 
 </div>
 

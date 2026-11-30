@@ -180,7 +180,7 @@
         self.cardBox.layer.borderColor = [FLTheme accentGreenColor].CGColor;
         self.cardBox.layer.backgroundColor = [FLTheme activeCardBgColor].CGColor;
 
-        int fpsShown = (int)llround(live.measuredFps);
+        int fpsShown = [live effectiveDisplayFps];
         self.activeBadge.stringValue = [NSString stringWithFormat:FLLoc(@"lib.card_active_fmt"), fpsShown];
         self.activeBadge.hidden = NO;
 
