@@ -15,7 +15,7 @@
 
 <p>
   <a href="https://github.com/valekshub/FrameLimiterV/releases/latest">
-    <img src="https://img.shields.io/badge/Descargar-FrameLimiterV%20v3.8-30D158?style=for-the-badge&logo=apple&logoColor=white" alt="Descargar FrameLimiterV" />
+    <img src="https://img.shields.io/badge/Descargar-FrameLimiterV%20v3.9-30D158?style=for-the-badge&logo=apple&logoColor=white" alt="Descargar FrameLimiterV" />
   </a>
 </p>
 
