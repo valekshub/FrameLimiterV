@@ -113,6 +113,9 @@ static NSString *s_currentLanguage = @"en";
             @"detail.limiter_tip":      @[@"Installs or removes the FrameLimiterV wrapper for this game (requires restart if already running).", @"Instala o quita el wrapper de FrameLimiterV en este juego (requiere reiniciar si ya está abierto)."],
             @"detail.restart_tip":      @[@"Requires restarting the game to apply changes.", @"Requiere reiniciar el juego para aplicar cambios."],
             @"detail.play":             @[@"▶  Play", @"▶  Jugar"],
+            @"detail.play_preparing":   @[@"Preparing...", @"Preparando..."],
+            @"detail.play_preparing_countdown": @[@"Preparing · %ds", @"Preparando · %ds"],
+            @"detail.play_preparing_tip": @[@"Waiting for macOS and Steam to register executable changes.", @"Aguardando a que macOS y Steam registren los cambios del ejecutable."],
             @"detail.focus":            @[@"Focus", @"Enfocar"],
             @"detail.play_tip":         @[@"Launches the game (or brings its window to focus if already running).", @"Inicia el juego (o enfoca su ventana si ya está en ejecución)."],
             @"detail.running_fmt":      @[@"● Running · %d FPS", @"● En ejecución · %d FPS"],
@@ -165,7 +168,10 @@ static NSString *s_currentLanguage = @"en";
 
             // Alerts in Detail
             @"alert.perm_title":        @[@"App Management permission required", @"Falta el permiso Administración de apps"],
-            @"alert.perm_msg":          @[@"macOS blocked modifying the game bundle. Enable FrameLimiterV in System Settings → Privacy & Security → App Management and try again.", @"macOS bloqueó la modificación dentro del paquete del juego. Activa FrameLimiterV en Ajustes del Sistema → Privacidad y seguridad → Administración de apps e inténtalo de nuevo."],
+            @"alert.perm_msg":          @[@"FrameLimiterV does not have App Management permission (or lost it after a macOS or app update), so it cannot enable the limiter in games.\n\nOpen System Settings → Privacy & Security → App Management and enable FrameLimiterV (if it is already enabled, toggle it off and back on). Path based on macOS 27; on earlier macOS versions the section keeps the same name under Privacy & Security, though its exact visual placement may vary slightly.", @"FrameLimiterV no tiene permiso de Administración de apps (o lo perdió tras una actualización de macOS o de la propia aplicación) y por eso no puede activar el limitador en los juegos.\n\nAbre Ajustes del Sistema → Privacidad y seguridad → Administración de apps y activa FrameLimiterV (si ya aparece activado, desactívalo y vuélvelo a activar). Ruta basada en macOS 27; en versiones anteriores de macOS el apartado conserva el mismo nombre dentro de Privacidad y seguridad, aunque su ubicación visual puede variar ligeramente."],
+            @"perm.banner_title":       @[@"App Management permission required", @"Falta el permiso Administración de apps"],
+            @"perm.banner_msg":         @[@"Open System Settings → Privacy & Security → App Management and enable FrameLimiterV (if it is already enabled, toggle it off and back on). Path based on macOS 27; on earlier macOS versions the section keeps the same name under Privacy & Security, though its exact visual placement may vary slightly.", @"Abre Ajustes del Sistema → Privacidad y seguridad → Administración de apps y activa FrameLimiterV (si ya aparece activado, desactívalo y vuélvelo a activar). Ruta basada en macOS 27; en versiones anteriores de macOS el apartado conserva el mismo nombre dentro de Privacidad y seguridad, aunque su ubicación visual puede variar ligeramente."],
+            @"perm.banner_btn":         @[@"Open Privacy & Security", @"Abrir Privacidad y seguridad"],
             @"alert.open_privacy":      @[@"Open Privacy Settings", @"Abrir Ajustes de Privacidad"],
             @"alert.enable_err":        @[@"Could not enable FrameLimiterV", @"No se pudo activar FrameLimiterV"],
             @"alert.hardened_t":        @[@"This game uses Hardened Runtime", @"El juego usa Hardened Runtime"],

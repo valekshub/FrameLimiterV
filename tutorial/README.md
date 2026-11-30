@@ -15,7 +15,7 @@
 | **Energía y Calor** | [`03-energia-y-calor.md`](./01-inicio-rapido/03-energia-y-calor.md) — Activar **Modo Batería Automático** y **Protección Térmica**. | [`03-energia-calor-y-prioridades.md`](./02-guias-detalladas/03-energia-calor-y-prioridades.md) — Escalones (`60→30→20→15`), jerarquía de prioridades y tabla `Si X → Y`. |
 | **Atajos de teclado** | [`04-atajos.md`](./01-inicio-rapido/04-atajos.md) — Atajo nativo `⌥⌘L` y modos `A ⇄ B` / `Ciclar`. | [`04-atajos-y-perfiles-por-juego.md`](./02-guias-detalladas/04-atajos-y-perfiles-por-juego.md) — Pares propios por juego, reglas de grabación e interacción con Calor. |
 | **Temas e interfaz** | [`05-temas.md`](./01-inicio-rapido/05-temas.md) — Los 5 temas base, cambiar paleta e importar/quitar `.json`. | [`05-crear-temas-e-ia.md`](./02-guias-detalladas/05-crear-temas-e-ia.md) — Estructura `.json`, prompt listo para IA y 4 formas de instalarlos. |
-| **Solución de problemas** | *(Resumen al pie de esta página)* | [`06-solucion-de-problemas.md`](./02-guias-detalladas/06-solucion-de-problemas.md) — Permisos TCC, `Desactualizado`, `No encontrado`, firmas y *anti-cheat*. |
+| **Solución de problemas** | [`06-errores-frecuentes.md`](./01-inicio-rapido/06-errores-frecuentes.md) — Tabla rápida para `Mach-O`, `OS error 259`, `Desactualizado` y permisos. | [`06-solucion-de-problemas.md`](./02-guias-detalladas/06-solucion-de-problemas.md) — Permisos TCC, `Mach-O` / `.real`, `Desactualizado`, `No encontrado`, firmas y *anti-cheat*. |
 
 ---
 
@@ -40,6 +40,7 @@
 
 ## Rescate rápido de errores comunes
 
+- **`refuse: ... is not a Mach-O binary` / `OS error 259`:** binario dañado o *wrapper* viejo tras un parche de Steam → desactiva en la app, **Verificar integridad de archivos** en Steam, abre el juego limpio y recién después reactiva ([ver mini-guía](./01-inicio-rapido/06-errores-frecuentes.md)).
 - **`Desactualizado`:** Steam pisó el *wrapper* al actualizar el juego → pulsa **`Reactivar`** en la ficha del juego.
 - **`No encontrado`:** moviste el `.app` → pulsa **`Reubicar...`** en el banner rojo para conservar tu perfil.
 - **Permiso falla tras actualizar la app:** quita `FrameLimiterV` con `−` y vuelve a agregarlo en **Administración de apps** ([ver guía completa](./02-guias-detalladas/06-solucion-de-problemas.md)).

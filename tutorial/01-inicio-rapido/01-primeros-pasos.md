@@ -27,7 +27,7 @@
 
 1. **Agrega tu juego:** arrastra el `.app` sobre **Biblioteca**, usa **`+ Agregar`**, o entra a **Importar Steam → `Escanear` → `Importar seleccionados`**.
 2. **Entra al juego y actívalo:** haz clic en la tarjeta del juego y enciende el switch **`Limitador activo`** arriba a la derecha.
-3. **Acepta el permiso si macOS lo pide:** la primera vez puede aparecer el aviso de **`Administración de apps`**. Haz clic en **`Abrir Ajustes de Privacidad`**, activa `FrameLimiterV` en *Ajustes del Sistema → Privacidad y seguridad → Administración de apps* y vuelve a encender el switch.
+3. **Acepta el permiso si macOS lo pide:** si aparece el banner ámbar o una alerta de **`Administración de apps`**, haz clic en **`Abrir Privacidad y seguridad`**, abre **Ajustes del Sistema → Privacidad y seguridad → Administración de apps** y activa **`FrameLimiterV`** (si ya aparece activado, desactívalo y vuélvelo a activar). *Ruta basada en **macOS 27**; en versiones anteriores conserva el mismo nombre dentro de Privacidad y seguridad.* Luego vuelve a encender el switch.
 4. **Juega:** pulsa **`▶ Jugar`** (o ábrelo normal desde Steam). En la barra superior de macOS verás los FPS en tiempo real mientras juegas.
 
 > Si acabas de cambiar un ajuste en la ficha del juego, el control se pone **rojo durante 2 segundos** para evitar toques accidentales repetidos.

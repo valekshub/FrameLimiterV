@@ -76,6 +76,7 @@
     [self wireEngineAndControllers];
 
     [self.engine start];
+    [self refreshAppManagementPermissionAsync];
 
     if (!ephemeral) {
         if (needsLanguagePicker) {
@@ -86,10 +87,22 @@
     }
 }
 
+- (void)refreshAppManagementPermissionAsync {
+    NSMutableArray<NSString *> *paths = [NSMutableArray array];
+    for (FLGameEntry *g in self.store.games) {
+        if (g.appPath.length > 0) [paths addObject:g.appPath];
+    }
+    FLWrapperService *ws = self.store.wrapperService;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        [ws checkAppManagementPermissionWithProbePaths:paths];
+    });
+}
+
 - (void)applicationDidBecomeActive:(NSNotification *)notification {
     (void)notification;
     [self.engine refreshHotkeys];
     [self.windowController notifyActiveContentLiveRefresh];
+    [self refreshAppManagementPermissionAsync];
 }
 
 - (BOOL)applicationShouldHandleReopen:(NSApplication *)sender hasVisibleWindows:(BOOL)flag {

@@ -117,6 +117,10 @@
 @property (nonatomic, strong) NSView *emptyContainer;
 @property (nonatomic, strong) NSImageView *emptyIcon;
 @property (nonatomic, strong) NSTextField *emptyLabel;
+@property (nonatomic, strong) NSView *permBanner;
+@property (nonatomic, strong) NSLayoutConstraint *permBannerHeightConstraint;
+@property (nonatomic, strong) NSTextField *permBannerLabel;
+@property (nonatomic, strong) FLActionButton *permBannerBtn;
 @property (nonatomic, strong) FLActionButton *steamBtn;
 @end
 
@@ -231,6 +235,41 @@
     self.steamBtn.action = @selector(openSteamImportClicked:);
     [self.emptyContainer addSubview:self.steamBtn];
 
+    self.permBanner = [FLTheme makeCardView];
+    self.permBanner.translatesAutoresizingMaskIntoConstraints = NO;
+    self.permBanner.layer.borderColor = [FLTheme accentAmberColor].CGColor;
+    self.permBanner.layer.backgroundColor = [FLTheme pillAmberBgColor].CGColor;
+    self.permBanner.hidden = YES;
+    [v addSubview:self.permBanner];
+
+    self.permBannerLabel = [NSTextField wrappingLabelWithString:FLLoc(@"perm.banner_msg")];
+    self.permBannerLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    self.permBannerLabel.font = [NSFont systemFontOfSize:12 weight:NSFontWeightMedium];
+    self.permBannerLabel.textColor = [FLTheme accentAmberColor];
+    [self.permBanner addSubview:self.permBannerLabel];
+
+    self.permBannerBtn = [[FLActionButton alloc] initWithTitle:FLLoc(@"perm.banner_btn")];
+    self.permBannerBtn.translatesAutoresizingMaskIntoConstraints = NO;
+    self.permBannerBtn.font = [NSFont systemFontOfSize:11.5 weight:NSFontWeightSemibold];
+    [self.permBannerBtn applyStyle];
+    self.permBannerBtn.target = self;
+    self.permBannerBtn.action = @selector(openPrivacySettingsClicked:);
+    [self.permBanner addSubview:self.permBannerBtn];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [self.permBannerLabel.topAnchor constraintEqualToAnchor:self.permBanner.topAnchor constant:10],
+        [self.permBannerLabel.leadingAnchor constraintEqualToAnchor:self.permBanner.leadingAnchor constant:14],
+        [self.permBannerLabel.trailingAnchor constraintEqualToAnchor:self.permBannerBtn.leadingAnchor constant:-12],
+        [self.permBannerLabel.bottomAnchor constraintEqualToAnchor:self.permBanner.bottomAnchor constant:-10],
+
+        [self.permBannerBtn.centerYAnchor constraintEqualToAnchor:self.permBanner.centerYAnchor],
+        [self.permBannerBtn.trailingAnchor constraintEqualToAnchor:self.permBanner.trailingAnchor constant:-14],
+        [self.permBannerBtn.widthAnchor constraintEqualToConstant:190],
+        [self.permBannerBtn.heightAnchor constraintEqualToConstant:28]
+    ]];
+
+    self.permBannerHeightConstraint = [self.permBanner.heightAnchor constraintEqualToConstant:0];
+
     [NSLayoutConstraint activateConstraints:@[
         [self.titleLabel.topAnchor constraintEqualToAnchor:v.topAnchor constant:40],
         [self.titleLabel.leadingAnchor constraintEqualToAnchor:v.leadingAnchor constant:32],
@@ -248,7 +287,12 @@
         [self.addBtn.widthAnchor constraintEqualToConstant:112],
         [self.addBtn.heightAnchor constraintEqualToConstant:34],
 
-        [scroll.topAnchor constraintEqualToAnchor:self.countLabel.bottomAnchor constant:18],
+        [self.permBanner.topAnchor constraintEqualToAnchor:self.countLabel.bottomAnchor constant:12],
+        [self.permBanner.leadingAnchor constraintEqualToAnchor:v.leadingAnchor constant:28],
+        [self.permBanner.trailingAnchor constraintEqualToAnchor:v.trailingAnchor constant:-28],
+        self.permBannerHeightConstraint,
+
+        [scroll.topAnchor constraintEqualToAnchor:self.permBanner.bottomAnchor constant:10],
         [scroll.leadingAnchor constraintEqualToAnchor:v.leadingAnchor],
         [scroll.trailingAnchor constraintEqualToAnchor:v.trailingAnchor],
         [scroll.bottomAnchor constraintEqualToAnchor:v.bottomAnchor],

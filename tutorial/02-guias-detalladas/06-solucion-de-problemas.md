@@ -22,10 +22,9 @@ Como `FrameLimiterV.app` se distribuye con firma *ad-hoc* (sin cuenta de pago de
 Cuando actualizás o recompilás `FrameLimiterV.app` con firma *ad-hoc*, macOS puede invalidar el permiso de privacidad (**TCC**) aunque en *Ajustes del Sistema* siga figurando tildado.
 
 ### Síntoma · «Falta el permiso Administración de apps» al activar un juego
-1. Haz clic en **`Abrir Ajustes de Privacidad`** en la alerta (o abre *Ajustes del Sistema → Privacidad y seguridad → Administración de apps*).
-2. Si `FrameLimiterV` **no aparece**, agregalo o activa su interruptor.
-3. Si **ya aparecía activado** pero sigue fallando, **desactívalo y vuelve a activarlo** (o quítalo con **`−`** y vuélvelo a sumar con **`+`** desde `/Applications/FrameLimiterV.app`).
-4. Vuelve a la ficha del juego y enciende el switch **`Limitador activo`**.
+1. Haz clic en **`Abrir Privacidad y seguridad`** en el banner ámbar o en la alerta (o abre **Ajustes del Sistema → Privacidad y seguridad → Administración de apps**; ruta basada en **macOS 27** — en versiones anteriores de macOS el apartado conserva el mismo nombre dentro de Privacidad y seguridad, aunque su ubicación visual puede variar ligeramente).
+2. Activa **`FrameLimiterV`**. Si **ya aparecía activado** pero sigue fallando, **desactívalo y vuélvelo a activar** (o quítalo con **`−`** y vuélvelo a sumar con **`+`** desde `/Applications/FrameLimiterV.app`).
+3. Vuelve a `FrameLimiterV`: la app verifica el permiso automáticamente al volver a primer plano, el banner ámbar desaparecerá y podrás encender el switch **`Limitador activo`**.
 
 *(Los atajos globales usan `RegisterEventHotKey` nativo de macOS, por lo que no dependen de Accesibilidad al actualizar la app.)*
 
@@ -59,7 +58,38 @@ Si moviste un `.app` de carpeta, cambiaste el disco de instalación de Steam o d
 
 ---
 
-## 5. Firmas (`OK` / `Hardened Runtime` / `__RESTRICT`) y *anti-cheat*
+## 5. Errores del ejecutable y del wrapper (`Mach-O`, `OS error 259` y archivos `.real` huérfanos)
+
+Si al intentar abrir un juego macOS/Steam muestra **`OS error 259`** y, además, al activar `FrameLimiterV` aparece **`refuse: <Juego> is not a Mach-O binary`**, ambos avisos tienen la misma causa: el ejecutable principal dentro de `<Juego>.app/Contents/MacOS/` está dañado, vacío, es un enlace roto o quedó con un *wrapper* viejo tras una actualización de Steam.
+
+### Por qué ocurre
+- Antes de inyectar el *wrapper*, `scripts/install-lsenv.sh` lee `CFBundleExecutable` en `Contents/Info.plist` y verifica el archivo dentro de `Contents/MacOS/` usando `file`.
+- Si ese archivo falta, está vacío o no es un `Mach-O` válido, pero existe un `<Ejecutable>.real` válido, `install-lsenv.sh` lo **auto-recupera** antes de continuar. Si tampoco hay respaldo válido, se detiene con `refuse: <Juego> is not a Mach-O binary` para no romper el paquete.
+- Al mismo tiempo, como el ejecutable principal no es válido, macOS y Steam no pueden lanzar la aplicación y devuelven **`OS error 259`**.
+- Al activar o desactivar el limitador, el botón **`▶ Jugar`** muestra **`Preparando...`** y una cuenta regresiva de **2 segundos** (`Preparando · 2s` → `1s`) mientras macOS (`lsregister`) y Steam registran el cambio del ejecutable.
+
+### Cómo diagnosticarlo en Terminal
+Revisa el contenido de `Contents/MacOS/` del juego afectado (ajusta la ruta si tu biblioteca de Steam está en otro disco):
+
+```bash
+ls -la "$HOME/Library/Application Support/Steam/steamapps/common/<Juego>/<Juego>.app/Contents/MacOS/"
+file "$HOME/Library/Application Support/Steam/steamapps/common/<Juego>/<Juego>.app/Contents/MacOS/<Ejecutable>"
+```
+
+- **Qué buscar:**
+  - Un binario sano devuelve `Mach-O 64-bit executable arm64` / `x86_64` (o `universal binary`).
+  - Si ves un archivo `<Ejecutable>.real` junto a `<Ejecutable>`, quedó un *wrapper* residual de una instalación anterior.
+
+### Procedimiento de recuperación
+1. **Desactiva o desinstala el *wrapper*** desde `FrameLimiterV` (en la ficha del juego, si el switch está activo o aparece la opción).
+2. **Verifica la integridad en Steam:** clic derecho sobre el juego → **Propiedades** → **Archivos instalados** → **Verificar integridad de los archivos del juego**. Esto restaura el binario `Mach-O` original.
+3. *(Si había un `.real` huérfano y Steam no lo limpió)*, puedes mover o eliminar manualmente `<Ejecutable>.real` después de verificar que `<Ejecutable>` ya es un `Mach-O` válido.
+4. **Prueba abrir el juego limpio** (sin `FrameLimiterV`) para confirmar que `OS error 259` desapareció.
+5. **Vuelve a activar `FrameLimiterV`** en la ficha del juego.
+
+---
+
+## 6. Firmas (`OK` / `Hardened Runtime` / `__RESTRICT`) y *anti-cheat*
 
 Al inspeccionar cada juego, la ficha muestra su estado de firma debajo de `Metal · <arch>` / `OpenGL · <arch>` (`arm64`, `x86_64` o `universal`):
 
@@ -73,7 +103,7 @@ Al inspeccionar cada juego, la ficha muestra su estado de firma debajo de `Metal
 
 ---
 
-## 6. Cómo leer `Diagnóstico`, `.status` y `~/.framelimiter.log`
+## 7. Cómo leer `Diagnóstico`, `.status` y `~/.framelimiter.log`
 
 Si un juego abre pero sientes que no limita los FPS, abre la ficha del juego y pulsa **`Diagnóstico`** (abajo a la derecha):
 
@@ -87,7 +117,7 @@ Si un juego abre pero sientes que no limita los FPS, abre la ficha del juego y p
 
 ---
 
-## 7. Checklist rápida ante cualquier fallo
+## 8. Checklist rápida ante cualquier fallo
 
 - [ ] ¿El juego es compatible (`arm64`, `x86_64` o `universal` de 64 bits, Metal u OpenGL, sin `__RESTRICT`)?
 - [ ] ¿Activaste el switch **`Limitador activo`** y **reiniciaste el juego** si ya estaba abierto?
@@ -99,6 +129,7 @@ Si un juego abre pero sientes que no limita los FPS, abre la ficha del juego y p
 
 ## Enlaces relacionados
 
+- [`06-errores-frecuentes.md`](../01-inicio-rapido/06-errores-frecuentes.md) — Mini-guía de 1 minuto con tabla **Síntoma → Qué pasa → Solución en 3 pasos**.
 - [`01-biblioteca-steam-y-wrapper.md`](./01-biblioteca-steam-y-wrapper.md) — Detalles de Biblioteca, Importar Steam y cómo funciona el *wrapper*.
 - [`02-fps-fluidez-y-diagnostico.md`](./02-fps-fluidez-y-diagnostico.md) — Interpretación de `Diagnóstico`, Segundo plano y `Metal HUD`.
 - [`README.md`](../README.md) — Índice maestro de tutoriales y guías de `FrameLimiterV`.

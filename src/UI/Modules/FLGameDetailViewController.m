@@ -43,6 +43,10 @@
 // Header & missing banner
 @property (nonatomic, strong) NSView *missingBanner;
 @property (nonatomic, strong) NSLayoutConstraint *missingBannerHeightConstraint;
+@property (nonatomic, strong) NSView *permBanner;
+@property (nonatomic, strong) NSLayoutConstraint *permBannerHeightConstraint;
+@property (nonatomic, strong) NSTextField *permBannerLabel;
+@property (nonatomic, strong) FLActionButton *permBannerBtn;
 @property (nonatomic, strong) NSLayoutConstraint *headerTopSpacingConstraint;
 @property (nonatomic, strong) NSImageView *iconView;
 @property (nonatomic, strong) NSTextField *titleLabel;
@@ -53,6 +57,7 @@
 @property (nonatomic, strong) NSTextField *restartNoticeLabel;
 @property (nonatomic, strong) FLToggleSwitch *enableSwitch;
 @property (nonatomic, strong) FLActionButton *playBtn;
+@property (nonatomic, strong, nullable) NSTimer *playStabilizeTimer;
 @property (nonatomic, assign) int capturedLivePid;
 @property (nonatomic, assign) BOOL liveInitialWrapperState;
 @property (nonatomic, assign) BOOL liveInitialHudState;
@@ -87,6 +92,18 @@
 @property (nonatomic, strong) NSPopUpButton *popoverFpsBPopup;
 @property (nonatomic, strong) NSView *popoverPairRow;
 @end
+
+static NSMutableSet<NSString *> *fl_playPreparingPaths(void) {
+    static NSMutableSet<NSString *> *s = nil;
+    if (!s) s = [NSMutableSet set];
+    return s;
+}
+
+static NSMutableDictionary<NSString *, NSNumber *> *fl_playStabilizeUntilByPath(void) {
+    static NSMutableDictionary<NSString *, NSNumber *> *d = nil;
+    if (!d) d = [NSMutableDictionary dictionary];
+    return d;
+}
 
 @implementation FLGameDetailViewController
 
@@ -197,6 +214,39 @@
     removeMissBtn.action = @selector(removeGameClicked:);
     [self.missingBanner addSubview:removeMissBtn];
     self.removeMissBtn = removeMissBtn;
+
+    // ---- App Management Permission Banner ----
+    self.permBanner = [FLTheme makeCardView];
+    self.permBanner.layer.borderColor = [FLTheme accentAmberColor].CGColor;
+    self.permBanner.layer.backgroundColor = [FLTheme pillAmberBgColor].CGColor;
+    self.permBanner.hidden = YES;
+    [col addSubview:self.permBanner];
+
+    self.permBannerLabel = [NSTextField wrappingLabelWithString:FLLoc(@"perm.banner_msg")];
+    self.permBannerLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    self.permBannerLabel.font = [NSFont systemFontOfSize:12 weight:NSFontWeightMedium];
+    self.permBannerLabel.textColor = [FLTheme accentAmberColor];
+    [self.permBanner addSubview:self.permBannerLabel];
+
+    self.permBannerBtn = [[FLActionButton alloc] initWithTitle:FLLoc(@"perm.banner_btn")];
+    self.permBannerBtn.translatesAutoresizingMaskIntoConstraints = NO;
+    self.permBannerBtn.font = [NSFont systemFontOfSize:11.5 weight:NSFontWeightSemibold];
+    [self.permBannerBtn applyStyle];
+    self.permBannerBtn.target = self;
+    self.permBannerBtn.action = @selector(openPrivacySettingsClicked:);
+    [self.permBanner addSubview:self.permBannerBtn];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [self.permBannerLabel.topAnchor constraintEqualToAnchor:self.permBanner.topAnchor constant:10],
+        [self.permBannerLabel.leadingAnchor constraintEqualToAnchor:self.permBanner.leadingAnchor constant:14],
+        [self.permBannerLabel.trailingAnchor constraintEqualToAnchor:self.permBannerBtn.leadingAnchor constant:-12],
+        [self.permBannerLabel.bottomAnchor constraintEqualToAnchor:self.permBanner.bottomAnchor constant:-10],
+
+        [self.permBannerBtn.centerYAnchor constraintEqualToAnchor:self.permBanner.centerYAnchor],
+        [self.permBannerBtn.trailingAnchor constraintEqualToAnchor:self.permBanner.trailingAnchor constant:-14],
+        [self.permBannerBtn.widthAnchor constraintEqualToConstant:190],
+        [self.permBannerBtn.heightAnchor constraintEqualToConstant:28]
+    ]];
 
     // ---- Header Card ----
     NSView *headerCard = [FLTheme makeCardView];
@@ -526,7 +576,8 @@
 
     // ---- Layout Constraints ----
     self.missingBannerHeightConstraint = [self.missingBanner.heightAnchor constraintEqualToConstant:0];
-    self.headerTopSpacingConstraint = [headerCard.topAnchor constraintEqualToAnchor:self.missingBanner.bottomAnchor constant:0];
+    self.permBannerHeightConstraint = [self.permBanner.heightAnchor constraintEqualToConstant:0];
+    self.headerTopSpacingConstraint = [headerCard.topAnchor constraintEqualToAnchor:self.permBanner.bottomAnchor constant:0];
     NSLayoutConstraint *colPrefWidth = [col.widthAnchor constraintEqualToAnchor:doc.widthAnchor constant:-56];
     colPrefWidth.priority = NSLayoutPriorityDefaultHigh;
 
@@ -559,6 +610,11 @@
         [self.missingBanner.leadingAnchor constraintEqualToAnchor:col.leadingAnchor],
         [self.missingBanner.trailingAnchor constraintEqualToAnchor:col.trailingAnchor],
         self.missingBannerHeightConstraint,
+
+        [self.permBanner.topAnchor constraintEqualToAnchor:self.missingBanner.bottomAnchor constant:0],
+        [self.permBanner.leadingAnchor constraintEqualToAnchor:col.leadingAnchor],
+        [self.permBanner.trailingAnchor constraintEqualToAnchor:col.trailingAnchor],
+        self.permBannerHeightConstraint,
         [missLbl.centerYAnchor constraintEqualToAnchor:self.missingBanner.centerYAnchor],
         [missLbl.leadingAnchor constraintEqualToAnchor:self.missingBanner.leadingAnchor constant:14],
         [removeMissBtn.centerYAnchor constraintEqualToAnchor:self.missingBanner.centerYAnchor],
@@ -989,6 +1045,12 @@
 
     self.missingBanner.hidden = !g.missingOnDisk;
     self.missingBannerHeightConstraint.constant = g.missingOnDisk ? 42.0 : 0.0;
+    BOOL permDenied = (self.engine.store.wrapperService.appManagementPermission == FLAppManagementPermissionDenied);
+    self.permBanner.hidden = !permDenied;
+    self.permBannerHeightConstraint.active = !permDenied;
+    self.permBannerLabel.stringValue = FLLoc(@"perm.banner_msg");
+    self.permBannerBtn.title = FLLoc(@"perm.banner_btn");
+    self.headerTopSpacingConstraint.constant = (g.missingOnDisk || permDenied) ? 14.0 : 0.0;
     self.headerTopSpacingConstraint.constant = g.missingOnDisk ? 10.0 : 0.0;
 
     self.iconView.image = g.missingOnDisk
@@ -1053,6 +1115,38 @@
         [self.playBtn applyStyle];
     }
     [self.livePill setNeedsDisplay:YES];
+
+    if (!g.missingOnDisk && g.appPath.length > 0) {
+        BOOL preparing = [fl_playPreparingPaths() containsObject:g.appPath];
+        NSTimeInterval until = [fl_playStabilizeUntilByPath()[g.appPath] doubleValue];
+        NSTimeInterval now = CFAbsoluteTimeGetCurrent();
+        if (preparing) {
+            self.playBtn.enabled = NO;
+            self.playBtn.alphaValue = 0.85;
+            self.playBtn.title = FLLoc(@"detail.play_preparing");
+            self.playBtn.bgColor = [FLTheme secondaryButtonBgColor];
+            self.playBtn.borderColor = [FLTheme cardBorderColor];
+            self.playBtn.titleColor = [FLTheme textSecondaryColor];
+            self.playBtn.toolTip = FLLoc(@"detail.play_preparing_tip");
+            [self.playBtn applyStyle];
+        } else if (until > now) {
+            int secs = (int)ceil(until - now);
+            if (secs < 1) secs = 1;
+            if (secs > 2) secs = 2;
+            self.playBtn.enabled = NO;
+            self.playBtn.alphaValue = 0.85;
+            self.playBtn.title = [NSString stringWithFormat:FLLoc(@"detail.play_preparing_countdown"), secs];
+            self.playBtn.bgColor = [FLTheme secondaryButtonBgColor];
+            self.playBtn.borderColor = [FLTheme cardBorderColor];
+            self.playBtn.titleColor = [FLTheme textSecondaryColor];
+            self.playBtn.toolTip = FLLoc(@"detail.play_preparing_tip");
+            [self.playBtn applyStyle];
+            [self startPlayStabilizeTimerIfNeeded];
+        } else {
+            [fl_playStabilizeUntilByPath() removeObjectForKey:g.appPath];
+            self.playBtn.toolTip = FLLoc(@"detail.play_tip");
+        }
+    }
 
     // Switch + sign status
     self.enableSwitch.state = g.wrapperPresent ? NSControlStateValueOn : NSControlStateValueOff;
@@ -1150,6 +1244,11 @@
 
 #pragma mark - Actions
 
+- (void)openPrivacySettingsClicked:(id)sender {
+    (void)sender;
+    [self.engine.launcher openAppManagementSettings];
+}
+
 - (void)backClicked:(id)sender {
     (void)sender;
     if (self.onBack) self.onBack();
@@ -1165,6 +1264,18 @@
         if ([err runModal] == NSAlertFirstButtonReturn) {
             [self.engine.launcher openAppManagementSettings];
         }
+    } else if ([output localizedCaseInsensitiveContainsString:@"not a Mach-O binary"]) {
+        err.messageText = @"El ejecutable del juego no es un binario Mach-O válido";
+        err.informativeText = [NSString stringWithFormat:
+            @"%@\n\n"
+            @"Qué pasó: El ejecutable dentro del .app está dañado, incompleto o quedó con un wrapper viejo tras una actualización de Steam (suele acompañarse de «OS error 259» al abrir el juego).\n\n"
+            @"Pasos sugeridos:\n"
+            @"1. Desactiva el limitador en esta ficha.\n"
+            @"2. En Steam: clic derecho en el juego → Propiedades → Archivos instalados → Verificar integridad de los archivos del juego.\n"
+            @"3. Abre el juego sin el limitador para confirmar que inicia bien y recién después vuelve a activarlo.\n\n"
+            @"Guía completa: tutorial/02-guias-detalladas/06-solucion-de-problemas.md",
+            output.length ? output : @"refuse: binary is not a Mach-O binary"];
+        [err runModal];
     } else {
         err.messageText = FLLoc(@"alert.enable_err");
         err.informativeText = output.length ? output : @"Error desconocido al instalar el wrapper.";
@@ -1234,17 +1345,63 @@
     }];
 }
 
+- (void)startPlayStabilizeTimerIfNeeded {
+    if (self.playStabilizeTimer && self.playStabilizeTimer.valid) return;
+    __weak typeof(self) weakSelf = self;
+    self.playStabilizeTimer = [NSTimer scheduledTimerWithTimeInterval:0.25 repeats:YES block:^(NSTimer * _Nonnull timer) {
+        __strong typeof(weakSelf) strongSelf = weakSelf;
+        if (!strongSelf) {
+            [timer invalidate];
+            return;
+        }
+        NSString *path = strongSelf.game.appPath;
+        NSTimeInterval until = path.length ? [fl_playStabilizeUntilByPath()[path] doubleValue] : 0;
+        if (until <= CFAbsoluteTimeGetCurrent()) {
+            if (path.length) [fl_playStabilizeUntilByPath() removeObjectForKey:path];
+            [timer invalidate];
+            strongSelf.playStabilizeTimer = nil;
+        }
+        [strongSelf refreshUI];
+    }];
+}
+
 - (void)enableSwitchChanged:(FLToggleSwitch *)sender {
+    BOOL shouldEnable = (sender.state == NSControlStateValueOn);
     [self triggerCooldownForKey:@"enable"];
-    if (sender.state == NSControlStateValueOn) {
-        [self installWrapperWithCompletion:nil];
+    FLGameEntry *g = self.game;
+    NSString *path = g.appPath;
+    if (path.length) {
+        [fl_playPreparingPaths() addObject:path];
+        [fl_playStabilizeUntilByPath() removeObjectForKey:path];
+        [self refreshUI];
+    }
+    if (shouldEnable) {
+        [self installWrapperWithCompletion:^(BOOL ok) {
+            if (path.length) {
+                [fl_playPreparingPaths() removeObject:path];
+                if (ok) {
+                    fl_playStabilizeUntilByPath()[path] = @(CFAbsoluteTimeGetCurrent() + 2.0);
+                    [self startPlayStabilizeTimerIfNeeded];
+                } else {
+                    [fl_playStabilizeUntilByPath() removeObjectForKey:path];
+                }
+            }
+            if (!ok) {
+                sender.state = g.enabled ? NSControlStateValueOn : NSControlStateValueOff;
+            }
+            [self refreshUI];
+        }];
     } else {
-        FLGameEntry *g = self.game;
         [self.engine.store.wrapperService uninstallForAppPath:g.appPath completion:^(int rc, NSString *out) {
             if (rc != 0 && [self.engine.store.wrapperService isPermissionErrorOutput:out]) {
                 [self showInstallerErrorAlert:out];
                 [self.engine.store inspectAppBundleAsync:g.appPath existing:g completion:^(FLGameEntry *e) {
                     (void)e;
+                    if (path.length) {
+                        [fl_playPreparingPaths() removeObject:path];
+                        fl_playStabilizeUntilByPath()[path] = @(CFAbsoluteTimeGetCurrent() + 2.0);
+                        [self startPlayStabilizeTimerIfNeeded];
+                    }
                     [self refreshUI];
                 }];
                 return;
@@ -1253,6 +1410,11 @@
             g.wrapperPresent = NO;
             g.outdated = NO;
             [self.engine.store save];
+            if (path.length) {
+                [fl_playPreparingPaths() removeObject:path];
+                fl_playStabilizeUntilByPath()[path] = @(CFAbsoluteTimeGetCurrent() + 2.0);
+                [self startPlayStabilizeTimerIfNeeded];
+            }
             [self refreshUI];
         }];
     }
@@ -1661,8 +1823,21 @@
         [info appendString:FLLoc(@"detail.diag_stopped")];
     }
 
+    NSString *helpText = nil;
+    if (self.game.enabled && !self.game.wrapperPresent) {
+        helpText = @"Ayuda: Steam actualizó el juego y pisó el wrapper. Pulsa «Reactivar» en la ficha (si falla con «not a Mach-O binary» u «OS error 259», verifica la integridad de archivos en Steam).\nGuía: tutorial/02-guias-detalladas/06-solucion-de-problemas.md";
+    } else if ([self.game.signStatus isEqualToString:@"__RESTRICT"]) {
+        helpText = @"Ayuda: El binario tiene protección __RESTRICT y macOS impide inyectar librerías. No es compatible con el limitador.\nGuía: tutorial/02-guias-detalladas/06-solucion-de-problemas.md";
+    } else if ([self.game.signStatus localizedCaseInsensitiveContainsString:@"Hardened"]) {
+        helpText = @"Ayuda: Usa Hardened Runtime; al activar se pedirá re-firma local ad-hoc (no usar en juegos con anti-cheat).\nGuía: tutorial/02-guias-detalladas/06-solucion-de-problemas.md";
+    } else if (!self.game.wrapperPresent) {
+        helpText = @"Ayuda: Wrapper no instalado. Si al activar ves «not a Mach-O binary» u «OS error 259», verifica la integridad del juego en Steam antes de reactivar.\nGuía: tutorial/02-guias-detalladas/06-solucion-de-problemas.md";
+    } else {
+        helpText = @"Guía de solución de problemas: tutorial/02-guias-detalladas/06-solucion-de-problemas.md";
+    }
+
     NSViewController *vc = [[NSViewController alloc] init];
-    NSView *box = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 390, 210)];
+    NSView *box = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 410, 270)];
     vc.view = box;
 
     NSTextField *title = [NSTextField labelWithString:FLLoc(@"detail.diag_title")];
@@ -1677,6 +1852,13 @@
     body.font = [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
     body.textColor = [FLTheme textSecondaryColor];
     [box addSubview:body];
+
+    NSTextField *helpLabel = [NSTextField wrappingLabelWithString:helpText];
+    helpLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    helpLabel.selectable = YES;
+    helpLabel.font = [NSFont systemFontOfSize:11.5 weight:NSFontWeightRegular];
+    helpLabel.textColor = [FLTheme textSecondaryColor];
+    [box addSubview:helpLabel];
 
     FLActionButton *openLogBtn = [[FLActionButton alloc] initWithTitle:FLLoc(@"detail.diag_open_log")];
     openLogBtn.translatesAutoresizingMaskIntoConstraints = NO;
@@ -1694,7 +1876,11 @@
         [body.leadingAnchor constraintEqualToAnchor:box.leadingAnchor constant:16],
         [body.trailingAnchor constraintEqualToAnchor:box.trailingAnchor constant:-16],
 
-        [openLogBtn.topAnchor constraintEqualToAnchor:body.bottomAnchor constant:12],
+        [helpLabel.topAnchor constraintEqualToAnchor:body.bottomAnchor constant:10],
+        [helpLabel.leadingAnchor constraintEqualToAnchor:box.leadingAnchor constant:16],
+        [helpLabel.trailingAnchor constraintEqualToAnchor:box.trailingAnchor constant:-16],
+
+        [openLogBtn.topAnchor constraintEqualToAnchor:helpLabel.bottomAnchor constant:12],
         [openLogBtn.trailingAnchor constraintEqualToAnchor:box.trailingAnchor constant:-16],
         [openLogBtn.bottomAnchor constraintEqualToAnchor:box.bottomAnchor constant:-14],
         [openLogBtn.widthAnchor constraintEqualToConstant:176],

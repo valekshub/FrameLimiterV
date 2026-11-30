@@ -55,7 +55,7 @@ sanitize_entitlements() {
   local plist="$1" key
   for key in $(grep -o '<key>[^<]*</key>' "$plist" 2>/dev/null | sed 's/<[^>]*>//g'); do
     case "$key" in
-      keychain-access-groups|com.apple.developer.*|com.apple.private.*|com.apple.security.app-sandbox|com.apple.security.temporary-exception.*)
+      keychain-access-groups|application-identifier|com.apple.application-identifier|com.apple.developer.*|com.apple.private.*|com.apple.security.app-sandbox|com.apple.security.application-groups|com.apple.security.temporary-exception.*|aps-environment|beta-reports-active)
         "$PB" -c "Delete :$key" "$plist" >/dev/null 2>&1 || true
         ;;
     esac
@@ -97,13 +97,24 @@ EXE_PATH="$APP/Contents/MacOS/$EXE_NAME"
 REAL_PATH="${EXE_PATH}.real"
 
 resign_bundle() {
-  codesign --force --sign - --preserve-metadata=entitlements,flags "$APP"
+  if [ -f "$EXE_PATH" ]; then
+    codesign --force --sign - --preserve-metadata=entitlements,flags "$EXE_PATH" 2>/dev/null || true
+  fi
 }
 
 case "$MODE" in
   install)
     [ -f "$DYLIB" ] || { echo "dylib missing — run 'make build' first: $DYLIB"; exit 1; }
     [ -f "$WRAPPER_BIN" ] || { echo "wrapper missing — run 'make build' first: $WRAPPER_BIN"; exit 1; }
+
+    # Auto-recuperación segura de .real si el ejecutable principal falta, está vacío o no es Mach-O
+    if [ ! -s "$EXE_PATH" ] || ! file "$EXE_PATH" 2>/dev/null | grep -q 'Mach-O'; then
+      if [ -s "$REAL_PATH" ] && file "$REAL_PATH" 2>/dev/null | grep -q 'Mach-O'; then
+        rm -f "$EXE_PATH"
+        mv -f "$REAL_PATH" "$EXE_PATH"
+        echo "recovered original executable from ${EXE_NAME}.real"
+      fi
+    fi
 
     if ! is_wrapper "$EXE_PATH" && ! file "$EXE_PATH" 2>/dev/null | grep -q 'Mach-O'; then
       echo "refuse: $EXE_NAME is not a Mach-O binary"
@@ -141,12 +152,12 @@ case "$MODE" in
       if [ "$MOVED_REAL" -eq 1 ] && [ -f "$REAL_PATH" ]; then
         rm -f "$EXE_PATH"
         mv -f "$REAL_PATH" "$EXE_PATH"
-        codesign --force --sign - --preserve-metadata=entitlements,flags "$APP" 2>/dev/null || true
+        resign_bundle
         echo "install failed (rc=$rc) — restored original executable" >&2
       elif [ "$WROTE_WRAPPER" -eq 1 ] && [ -f "$REAL_PATH" ]; then
         rm -f "$EXE_PATH"
         cp -p "$REAL_PATH" "$EXE_PATH"
-        codesign --force --sign - --preserve-metadata=entitlements,flags "$APP" 2>/dev/null || true
+        resign_bundle
         echo "install failed (rc=$rc) — restored original executable" >&2
       fi
     }
@@ -190,10 +201,8 @@ case "$MODE" in
     fi
     rm -f "$ENT"
 
-    resign_bundle
-    "$LSREG" -f "$APP" 2>/dev/null || true
-    codesign --verify --ignore-resources "$APP" 2>/dev/null \
-      || { echo "WARNING: bundle signature failed to verify"; exit 1; }
+    codesign -d "$EXE_PATH" >/dev/null 2>&1 \
+      || { echo "WARNING: wrapper signature missing"; exit 1; }
 
     [ -f "$CTRL" ] || echo "$FPS" > "$CTRL"
     [ -f "$BGCTRL" ] || echo "10" > "$BGCTRL"
@@ -213,8 +222,6 @@ case "$MODE" in
     else
       echo "not installed"
     fi
-    resign_bundle
-    "$LSREG" -f "$APP" 2>/dev/null || true
     ;;
 
   status)
